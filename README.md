@@ -2,6 +2,8 @@
 
 A [TidaLuna](https://github.com/Inrixia/TidaLuna) plugin that makes getting back to your place in playlists and albums easier.
 
+This plugin is a conversion for a private Spicetify plugin I wrote by hand in early 2024 but never published.
+
 ## Features
 
 Each feature can be turned on or off in the plugin's settings in **Luna Settings**.
