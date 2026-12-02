@@ -2,3 +2,5 @@ packages:
   - "plugins/*"
 allowBuilds:
   esbuild: true
+# Only install package versions published at least 5 days ago (in minutes)
+minimumReleaseAge: 7200
