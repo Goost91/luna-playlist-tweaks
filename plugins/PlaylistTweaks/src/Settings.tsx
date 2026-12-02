@@ -17,7 +17,7 @@ export const Settings = () => {
 		<LunaSettings>
 			<LunaSwitchSetting
 				title="Resume playlists"
-				desc='Playlists enabled from their context menu start from the last played track when you press Play. Adds the "Enable/Disable resuming" item to playlist context menus.'
+				desc='Pressing Play on a playlist continues from the last track you played in it. Turn it on per playlist by right clicking it and choosing "Enable resuming playlist from last position".'
 				checked={resumePlaylists}
 				onChange={onToggle("resumePlaylists", setResumePlaylists)}
 			/>
