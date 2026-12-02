@@ -15,7 +15,7 @@ Each feature can be turned on or off in the plugin's settings in **Luna Settings
 Install from the store in **Luna Settings → Plugin Store** using this repository's store URL:
 
 ```
-https://github.com/Goost91/<repo-name>/releases/download/latest/store.json
+https://github.com/Goost91/luna-playlist-tweaks/releases/download/latest/store.json
 ```
 
 ## Development
