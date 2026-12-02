@@ -14,19 +14,22 @@ jobs:
   name: Release latest on GitHub
   needs: Build
   runs-on: ubuntu-latest
+  # Needed to create the release, regardless of the repository's default workflow permissions
+  permissions:
+   contents: write
 
   steps:
    - name: Download All Artifacts
-     uses: actions/download-artifact@v4
+     uses: actions/download-artifact@v8
      with:
       name: luna-artifacts
       path: ./dist/
 
+   # Replaces the "latest" release (and its tag) with one for this commit
    - name: Publish latest release on GitHub
-     uses: marvinpinto/action-automatic-releases@latest
-     with:
-      repo_token: ${{ secrets.GITHUB_TOKEN }}
-      automatic_release_tag: latest
-      prerelease: false
-      title: Latest Release
-      files: ./dist/**
+     env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+     run: |
+      gh release delete latest --yes --cleanup-tag || true
+      gh release create latest ./dist/* --target "${{ github.sha }}" --title "Latest Release" --notes "Automatic build of ${{ github.sha }}"
