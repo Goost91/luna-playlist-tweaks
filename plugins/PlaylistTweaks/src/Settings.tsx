@@ -1,7 +1,7 @@
 import React from "react";
 
 import { LunaSettings, LunaSwitchSetting } from "@luna/ui";
-import { storage } from ".";
+import { storage } from "./lib/shared";
 
 type Toggle = "resumePlaylists" | "doubleClickToPlay" | "scrollToPlaying";
 /** Switch onChange handler that saves the setting and updates the switch */
