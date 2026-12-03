@@ -23,95 +23,89 @@ const isInView = (elem: Element, container: Element) => {
 
 /**
  * Scrolls `main` to where row `index` should be, measured from a rendered row (rows have a fixed height).
- * Returns false if the rendered rows have no usable index
+ * Returns false if there's no rendered row with a usable index to measure from
  */
 const scrollTowards = (main: HTMLElement, rows: HTMLElement[], index: number) => {
 	const anchor = rows[0];
-	const anchorIndex = Number(anchor.dataset.index);
-	if (Number.isNaN(anchorIndex)) return false;
+	const anchorIndex = Number(anchor?.dataset.index);
+	if (anchor === undefined || Number.isNaN(anchorIndex)) return false;
 
 	const anchorRect = anchor.getBoundingClientRect();
 	const anchorTop = anchorRect.top - main.getBoundingClientRect().top;
 	const offset = anchorTop + (index - anchorIndex) * (anchorRect.height || 48) - main.clientHeight / 2;
-	// "instant" overrides any CSS smooth scrolling, which would make every step animate
 	main.scrollTo({ top: main.scrollTop + offset, behavior: "instant" });
 	return true;
+};
+
+const getMain = () => document.querySelector<HTMLElement>('main[data-test="main"]') ?? undefined;
+const getRows = () => [...document.querySelectorAll<HTMLElement>(ROW_SELECTOR)];
+// "instant" overrides any CSS smooth scrolling, which would make every scroll animate
+const scrollToCenter = (row: HTMLElement) => row.scrollIntoView({ block: "center", behavior: "instant" });
+
+/** Calls `step` once per frame while `keepGoing()` is true, until `step` returns a value */
+const everyFrame = async <T>(keepGoing: () => boolean, step: () => T | undefined): Promise<T | undefined> => {
+	while (keepGoing()) {
+		await nextFrame();
+		if (!keepGoing()) return undefined;
+		const result = step();
+		if (result !== undefined) return result;
+	}
+	return undefined;
 };
 
 const startRun = createRunGuard();
 const scrollToTrack = async (position: SourcePosition) => {
 	const { type, id, index, mediaItemId } = position;
 	const isCurrent = startRun();
-	const start = Date.now();
+	const deadline = Date.now() + SCROLL_TIMEOUT_MS;
+	const inTime = () => isCurrent() && Date.now() < deadline;
+	const onPage = () => pathMatches(location.pathname, type, id);
 
-	// When each step first happened, logged if it fails to see where it got stuck
-	const steps = new Map<string, number>();
-	/** Records `step`, returns true the first time it happens */
-	const reached = (step: string) => {
-		if (steps.has(step)) return false;
-		steps.set(step, Date.now() - start);
-		return true;
-	};
+	// 1. Wait for the page to open
+	const main = await everyFrame(inTime, () => (onPage() ? getMain() : undefined));
+	if (main === undefined) return;
 
-	// The page is hidden until it's scrolled near the track, so it doesn't visibly jump from the top
-	let hiddenMain: HTMLElement | undefined;
-	const show = () => {
-		if (hiddenMain === undefined) return;
-		hiddenMain.style.visibility = "";
-		hiddenMain = undefined;
-		reached("shown");
-	};
-
-	let foundAt: number | undefined;
+	// 2. Hide it until it's scrolled near the track, so it doesn't visibly jump from the top
+	main.style.visibility = "hidden";
+	const show = () => (main.style.visibility = "");
 	try {
-		while (Date.now() - start < SCROLL_TIMEOUT_MS) {
-			await nextFrame();
-			if (!isCurrent()) return;
-			if (!pathMatches(location.pathname, type, id)) {
-				// Navigated away after the page opened
-				if (steps.has("page")) return;
-				continue;
-			}
+		// 3. Find the track's row. The list only renders rows near the viewport,
+		// so until it's there keep scrolling to where it should be
+		let estimated = false;
+		const row = await everyFrame(
+			() => inTime() && onPage(),
+			() => {
+				const rows = getRows();
+				const row = findTrackRow(rows, position);
+				if (row !== undefined) return row;
 
-			const main = document.querySelector<HTMLElement>('main[data-test="main"]');
-			if (main === null) continue;
-			if (reached("page")) {
-				hiddenMain = main;
-				main.style.visibility = "hidden";
-			}
-
-			const rows = [...document.querySelectorAll<HTMLElement>(ROW_SELECTOR)];
-			if (rows.length === 0) continue;
-			reached("rows");
-
-			const row = findTrackRow(rows, position);
-			if (row !== undefined) {
-				if (foundAt === undefined || !isInView(row, main)) row.scrollIntoView({ block: "center", behavior: "instant" });
-				foundAt ??= Date.now();
-				reached("found");
-				show();
-				// TIDAL can reset the scroll shortly after navigating (e.g. clicking the link while already on the playlist),
-				// so keep watching for a moment and scroll back if that happens
-				if (Date.now() - foundAt > SETTLE_MS) return;
-				continue;
-			}
-			if (foundAt !== undefined) {
-				// Was found but scrolled out of the rendered rows, seek again
-				foundAt = undefined;
-				reached("lost");
-			}
-
-			if (!scrollTowards(main, rows, index)) continue;
-			if (reached("estimated")) {
-				// The estimate lands (almost) on the track, give TIDAL a frame to render the rows there, then show the page
-				await nextFrame();
-				show();
-			}
+				if (scrollTowards(main, rows, index) && !estimated) {
+					// The estimate lands (almost) on the track, show the page once TIDAL has rendered the rows there
+					estimated = true;
+					requestAnimationFrame(show);
+				}
+			},
+		);
+		if (row === undefined) {
+			if (inTime() && onPage()) trace.warn(`Couldn't find track ${mediaItemId} (index ${index}) in ${type} ${id}`);
+			return;
 		}
-		if (foundAt === undefined) {
-			const stepTimes = [...steps].map(([step, ms]) => `${step} ${ms}ms`).join(", ");
-			trace.warn(`Couldn't scroll to track ${mediaItemId} (index ${index}) in ${type} ${id}: ${stepTimes}`);
-		}
+		scrollToCenter(row);
+		show();
+
+		// 4. TIDAL can reset the scroll shortly after navigating (e.g. clicking the link while already on the playlist),
+		// so keep the track in view for a moment
+		const settleUntil = Date.now() + SETTLE_MS;
+		await everyFrame(
+			() => isCurrent() && onPage() && Date.now() < settleUntil,
+			() => {
+				const rows = getRows();
+				const row = findTrackRow(rows, position);
+				if (row === undefined) scrollTowards(main, rows, index);
+				else if (!isInView(row, main)) scrollToCenter(row);
+				return undefined;
+			},
+		);
 	} finally {
 		show();
 	}
