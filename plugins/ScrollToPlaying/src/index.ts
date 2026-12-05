@@ -1,9 +1,16 @@
 // Scroll to playing track: clicking "Playing from" in the player opens the playlist or album, then scroll it to the playing track.
 // The track list is virtualised (only rows near the viewport exist), so for far away tracks scroll to an
 // estimated offset first, let TIDAL render the rows there, then centre the actual row.
-import { closestTo, createRunGuard, nextFrame, onDocument, pathMatches } from "../lib/helpers";
-import { PLAYING_FROM_SELECTOR, storage, trace } from "../lib/shared";
-import { currentSourcePosition, type SourcePosition } from "../lib/sourcePosition";
+import { Tracer, type LunaUnload } from "@luna/core";
+
+import { closestTo, createRunGuard, nextFrame, onDocument, pathMatches } from "../../../shared/helpers";
+import { PLAYING_FROM_SELECTOR } from "../../../shared/selectors";
+import { currentSourcePosition, type SourcePosition } from "../../../shared/sourcePosition";
+
+export const { trace } = Tracer("[ScrollToPlaying]");
+
+// Functions in unloads are called when the plugin is unloaded
+export const unloads = new Set<LunaUnload>();
 
 const ROW_SELECTOR = '[data-test="tracklist-row"]';
 const SCROLL_TIMEOUT_MS = 5000;
@@ -111,8 +118,7 @@ const scrollToTrack = async (position: SourcePosition) => {
 	}
 };
 
-onDocument("click", (ev) => {
-	if (!storage.scrollToPlaying) return;
+onDocument(unloads, "click", (ev) => {
 	const link = closestTo<HTMLAnchorElement>(ev, `${PLAYING_FROM_SELECTOR} a`);
 	if (link === undefined) return;
 

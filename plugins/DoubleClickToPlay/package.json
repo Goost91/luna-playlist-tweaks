@@ -1,0 +1,11 @@
+{
+	"name": "@luna/double-click-to-play",
+	"description": "Double click a playlist (sidebar, grids etc) to open and play it",
+	"author": {
+		"name": "Goost91",
+		"url": "https://github.com/Goost91"
+	},
+	"main": "./src/index.ts",
+	"license": "MIT",
+	"type": "module"
+}

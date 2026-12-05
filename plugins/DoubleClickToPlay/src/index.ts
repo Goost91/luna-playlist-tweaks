@@ -1,10 +1,16 @@
 // Double click to play: double clicking a playlist link (sidebar, grid cards etc) plays it.
 // The first click of the double click navigates to the playlist, so wait for that page, then press its
-// own Play button. Going through TIDAL's button keeps its UI in sync, and resuming still applies.
+// own Play button. Going through TIDAL's button keeps its UI in sync, and Resume Playlists still applies.
+import { Tracer, type LunaUnload } from "@luna/core";
 import { redux } from "@luna/lib";
 
-import { closestTo, createRunGuard, onDocument, pathMatches, sleep, waitFor } from "../lib/helpers";
-import { PLAYING_FROM_SELECTOR, storage, trace, unloads } from "../lib/shared";
+import { closestTo, createRunGuard, onDocument, pathMatches, sleep, waitFor } from "../../../shared/helpers";
+import { PLAYING_FROM_SELECTOR } from "../../../shared/selectors";
+
+export const { trace } = Tracer("[DoubleClickToPlay]");
+
+// Functions in unloads are called when the plugin is unloaded
+export const unloads = new Set<LunaUnload>();
 
 const PLAY_TIMEOUT_MS = 5000;
 /** How long to wait for a Play button click to dispatch ADD_NOW before clicking again */
@@ -46,8 +52,7 @@ const playPlaylist = async (uuid: string) => {
 	}
 };
 
-onDocument("dblclick", (ev) => {
-	if (!storage.doubleClickToPlay) return;
+onDocument(unloads, "dblclick", (ev) => {
 	const link = closestTo<HTMLAnchorElement>(ev, 'a[href*="/playlist/"]');
 	// The player's "Playing from" link opens what's already playing, playing it would restart it
 	if (link === undefined || link.closest(PLAYING_FROM_SELECTOR) !== null) return;

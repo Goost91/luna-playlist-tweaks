@@ -1,0 +1,11 @@
+{
+	"name": "@luna/resume-playlists",
+	"description": "Resume playlists from the last track you played in them. Enable it per playlist from its right click menu",
+	"author": {
+		"name": "Goost91",
+		"url": "https://github.com/Goost91"
+	},
+	"main": "./src/index.ts",
+	"license": "MIT",
+	"type": "module"
+}

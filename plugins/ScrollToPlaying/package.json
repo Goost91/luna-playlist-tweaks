@@ -1,0 +1,11 @@
+{
+	"name": "@luna/scroll-to-playing",
+	"description": "Clicking \"Playing from\" in the player scrolls the playlist or album to the playing track",
+	"author": {
+		"name": "Goost91",
+		"url": "https://github.com/Goost91"
+	},
+	"main": "./src/index.ts",
+	"license": "MIT",
+	"type": "module"
+}

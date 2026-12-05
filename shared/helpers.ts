@@ -1,4 +1,4 @@
-import { unloads } from "./shared";
+import type { LunaUnload } from "@luna/core";
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -36,7 +36,7 @@ export const pathMatches = (path: string | null | undefined, type: string, id: s
 };
 
 /** Listens for `type` on the document (capture phase) until the plugin unloads */
-export const onDocument = <K extends keyof DocumentEventMap>(type: K, listener: (ev: DocumentEventMap[K]) => void) => {
+export const onDocument = <K extends keyof DocumentEventMap>(unloads: Set<LunaUnload>, type: K, listener: (ev: DocumentEventMap[K]) => void) => {
 	document.addEventListener(type, listener, true);
 	unloads.add(() => document.removeEventListener(type, listener, true));
 };

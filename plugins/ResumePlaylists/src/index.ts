@@ -1,11 +1,25 @@
 // Resume playlists: enabled playlists start from the last played track when their Play button is pressed
+import { ReactiveStore, Tracer, type LunaUnload } from "@luna/core";
 import { ContextMenu, MediaItem, Playlist, redux } from "@luna/lib";
 
-import { storage, trace, unloads } from "../lib/shared";
-import { currentSourcePosition } from "../lib/sourcePosition";
+import { currentSourcePosition } from "../../../shared/sourcePosition";
 
-/** Whether resuming is on, and enabled for this playlist */
-const isResumeEnabled = (uuid: string) => storage.resumePlaylists && storage.enabledPlaylists.includes(uuid);
+export const { trace } = Tracer("[ResumePlaylists]");
+
+// Functions in unloads are called when the plugin is unloaded
+export const unloads = new Set<LunaUnload>();
+
+// Kept under the original plugin's storage name so existing settings carry over.
+// ReactiveStore is deeply reactive, so mutating these saves them automatically
+const storage = await ReactiveStore.getPluginStorage("ResumePlaylist", {
+	/** Playlist UUIDs that resume from their last position */
+	enabledPlaylists: [] as string[],
+	/** Last played index within each enabled playlist, keyed by playlist UUID */
+	playlistIndexes: {} as Record<string, number>,
+});
+
+/** Whether resuming is enabled for this playlist */
+const isResumeEnabled = (uuid: string) => storage.enabledPlaylists.includes(uuid);
 
 // The saved position is kept when disabling, so re-enabling resumes from where it was
 const setResumeEnabled = (uuid: string, enabled: boolean) => {
@@ -49,7 +63,7 @@ MediaItem.onMediaTransition(unloads, () => {
 // "Enable/Disable resuming" item in playlist context menus
 const toggleButton = ContextMenu.addButton(unloads);
 ContextMenu.onMediaItem(unloads, async ({ mediaCollection, contextMenu }) => {
-	if (!storage.resumePlaylists || !(mediaCollection instanceof Playlist)) return;
+	if (!(mediaCollection instanceof Playlist)) return;
 	const uuid = String(mediaCollection.uuid);
 
 	const updateText = () =>
