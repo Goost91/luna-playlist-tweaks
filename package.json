@@ -1,6 +1,6 @@
 {
 	"name": "luna-playlist-tweaks",
-	"description": "TidaLuna plugin that improves playlist and album playback in TIDAL",
+	"description": "Personal TidaLuna plugins that add various QoL tweaks that I was missing",
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
